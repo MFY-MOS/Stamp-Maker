@@ -16,7 +16,7 @@ Type a company name and get two stamps: a straight signature stamp and a round s
    - Ink color: violet, purple, dark purple, blue, royal blue, sky blue, navy blue, black, red, green, or a code like `#1b2a5e`
    - Shape: straight, round or both
    - Condition: rough, neat or both
-4. Check the previews. Each card has its own color and condition for the straight and the round stamp. Then press **Download ZIP**. Each company gets its own folder.
+4. Check the previews. Each card has its own shape menu, plus a color and condition for each stamp. Then press **Download ZIP**. Each company gets its own folder.
 
 The limit is 200 companies at a time.
 

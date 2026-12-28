@@ -100,7 +100,7 @@ body.bulk .out{align-content:start}
 #rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;margin-top:18px}
 #rows .set{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:12px 14px;font-weight:700;font-size:15px}
 #rows select{border:1px solid var(--rule);padding:8px}
-#rows canvas.off{opacity:.12}
+#rows .set .wide{grid-column:2/-1}#rows .off{display:none}
 #rows article{border:1px solid var(--rule);display:grid;align-content:start}
 #rows h3{padding:10px 14px;overflow-wrap:anywhere}
 #rows .t{background:#fff;padding:14px;display:flex;align-items:center;justify-content:space-around;gap:12px;min-height:120px}
@@ -111,7 +111,7 @@ body.bulk .out{align-content:start}
 <div id="tabs" class="keep"><button type="button" id="tab-one" aria-pressed="true">One company</button><button type="button" id="tab-bulk" aria-pressed="false">Bulk list</button></div>
 <div id="bulk" class="keep">
 <h2>Bulk list</h2>
-<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color, shape, condition. Only the name is needed. You can also set each stamp by hand in the cards below.</p>
+<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color, shape, condition. Only the name is needed. You can also choose the shape, condition and color for each company in the cards below.</p>
 <textarea id="list" rows="8" spellcheck="false" aria-label="Company list" placeholder="Paste your list here"></textarea>
 <div class="act"><label>Upload Excel or CSV<input type="file" id="file" accept=".xlsx,.csv,.tsv,.txt"></label><button type="button" id="sample">Show an example</button><button type="button" id="blank">Download blank list</button><button type="button" id="wipe">Clear</button></div>
 <p class="note" style="margin:0">For all companies:</p><div class="want"><label class="c"><input type="checkbox" id="w-straight" checked>Straight</label><label class="c"><input type="checkbox" id="w-round" checked>Round</label><label class="c"><input type="checkbox" id="w-rough" checked>Rough</label><label class="c"><input type="checkbox" id="w-neat" checked>Neat</label></div>
@@ -296,17 +296,17 @@ function items(){
     if(name.length>90)bad.push('The name is over 90 letters. Check that it is readable.');
     if(/[\u0590-\u08ff]/.test(name))bad.push('Round stamps work with English letters only.');
     const nth=(seen.get(name.toLowerCase())||0)+1;seen.set(name.toLowerCase(),nth);if(name&&nth>1)bad.push('This name is in the list more than once.');
-    let style=all,shapes=w.shapes;const cond=get('cond').toLowerCase(),shape=get('shape').toLowerCase();
+    let style=all==='none'?'both':all,shapes=all==='none'?[]:w.shapes;const cond=get('cond').toLowerCase(),shape=get('shape').toLowerCase();
     if(/^(rough|neat|both)$/.test(cond))style=cond;else if(cond)bad.push(`Condition "${get('cond')}" is not known. Use rough, neat or both.`);
     if(/^(straight|round)$/.test(shape))shapes=[shape];else if(shape==='both')shapes=Object.keys(kinds);else if(shape)bad.push(`Shape "${get('shape')}" is not known. Use straight, round or both.`);
     const key=name.toLowerCase()+'#'+nth,set={};
-    for(const k in kinds)set[k]={style:shapes.includes(k)?style:'none',ink,...mine.get(key)?.[k]};
+    for(const k in kinds)set[k]={on:shapes.includes(k),style,ink,...mine.get(key)?.[k]};
     let dir=fileName(name),n=2;while(name&&dirs.has(dir.toLowerCase()))dir=fileName(name)+' '+n++;dirs.add(dir.toLowerCase());
     return{o:{...base,name,ink,mid:[get('city'),get('reg')].filter(Boolean)},dir,bad,key,set};
   });
 }
 const wants=()=>({shapes:Object.keys(kinds).filter(k=>$('w-'+k).checked),styles:Object.keys(looks).filter(l=>$('w-'+l).checked)});
-const jobs=i=>Object.keys(kinds).flatMap(k=>Object.keys(looks).filter(l=>i.set[k].style===l||i.set[k].style==='both').map(l=>({k,l,ink:i.set[k].ink})));
+const jobs=i=>Object.keys(kinds).flatMap(k=>Object.keys(looks).filter(l=>i.set[k].on&&(i.set[k].style===l||i.set[k].style==='both')).map(l=>({k,l,ink:i.set[k].ink})));
 let run=0,busy=false,timer,shown=[];
 const rest=()=>new Promise(r=>setTimeout(r));
 function count(){
@@ -326,16 +326,22 @@ function card(i){
   const a=document.createElement('article'),h=document.createElement('h3');h.textContent=i.o.name||'(no name)';a.append(h);
   if(i.o.name){
     const t=document.createElement('div'),g=document.createElement('div');t.className='t';g.className='set';a.append(t,g);
+    const keepIt=(k,what,v)=>{i.set[k][what]=v;mine.set(i.key,{...mine.get(i.key),[k]:{...mine.get(i.key)?.[k],[what]:v}})},parts={};
+    const fit=()=>{for(const k in kinds)for(const e of parts[k])e.classList.toggle('off',!i.set[k].on);t.classList.toggle('off',!i.set.straight.on&&!i.set.round.on)};
+    const lab=document.createElement('span'),is=i.set.straight.on?(i.set.round.on?'both':'straight'):i.set.round.on?'round':'none';lab.textContent='Shape';
+    const pick=menu(`Shape for ${i.o.name}`,[['both','Straight + round'],['straight','Straight only'],['round','Round only'],['none','Skip this company']],is,v=>{if(busy)return;for(const k in kinds)keepIt(k,'on',v===k||v==='both');fit();count()});
+    pick.className='wide';g.append(lab,pick);
     for(const k in kinds){
       const c=document.createElement('canvas'),T=k==='round'?'Round':'Straight',now=i.set[k];t.append(c);
-      const show=()=>{render(k,c,{...i.o,ink:now.ink,dpmm:7,look:now.style==='neat'?0:1},false);c.classList.toggle('off',now.style==='none')};
-      const change=(what,v)=>{if(busy)return;now[what]=v;mine.set(i.key,{...mine.get(i.key),[k]:{...mine.get(i.key)?.[k],[what]:v}});show();count()};
+      const show=()=>{render(k,c,{...i.o,ink:now.ink,dpmm:7,look:now.style==='neat'?0:1},false)};
+      const change=(what,v)=>{if(busy)return;keepIt(k,what,v);show();count()};
       const colors=Object.entries(INKS).map(([n,v])=>[v,n[0].toUpperCase()+n.slice(1)]);
       if(!colors.some(x=>x[0]===now.ink))colors.push([now.ink,'Other']);
       const n=document.createElement('span');n.textContent=T;
-      g.append(n,menu(`${T} condition for ${i.o.name}`,[['both','Rough + neat'],['rough','Rough'],['neat','Neat'],['none','Off']],now.style,v=>change('style',v)),menu(`${T} color for ${i.o.name}`,colors,now.ink,v=>change('ink',v)));
-      show();
+      const m1=menu(`${T} condition for ${i.o.name}`,[['both','Rough + neat'],['rough','Rough'],['neat','Neat']],now.style,v=>change('style',v)),m2=menu(`${T} color for ${i.o.name}`,colors,now.ink,v=>change('ink',v));
+      g.append(n,m1,m2);parts[k]=[c,n,m1,m2];show();
     }
+    fit();
   }
   if(i.bad.length){const u=document.createElement('ul');for(const b of i.bad){const li=document.createElement('li');li.textContent=b;u.append(li)}a.append(u)}
   return a;
