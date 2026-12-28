@@ -111,7 +111,7 @@ body.bulk .out{align-content:start}
 <div id="tabs" class="keep"><button type="button" id="tab-one" aria-pressed="true">One company</button><button type="button" id="tab-bulk" aria-pressed="false">Bulk list</button></div>
 <div id="bulk" class="keep">
 <h2>Bulk list</h2>
-<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color, shape, condition. Only the name is needed. You can also choose the shape, condition and color for each company in the cards below.</p>
+<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color, shape, condition. Only the name is needed. You can also choose the shape, letters, condition and color for each company in the cards below.</p>
 <textarea id="list" rows="8" spellcheck="false" aria-label="Company list" placeholder="Paste your list here"></textarea>
 <div class="act"><label>Upload Excel or CSV<input type="file" id="file" accept=".xlsx,.csv,.tsv,.txt"></label><button type="button" id="sample">Show an example</button><button type="button" id="blank">Download blank list</button><button type="button" id="wipe">Clear</button></div>
 <p class="note" style="margin:0">For all companies:</p><div class="want"><label class="c"><input type="checkbox" id="w-straight" checked>Straight</label><label class="c"><input type="checkbox" id="w-round" checked>Round</label><label class="c"><input type="checkbox" id="w-rough" checked>Rough</label><label class="c"><input type="checkbox" id="w-neat" checked>Neat</label></div>
@@ -278,6 +278,7 @@ async function save(k,l){
 const MAX=200,INKS={'violet':'#4b369d','purple':'#7b2c98','dark purple':'#3a1f6b','blue':'#1546a0','royal blue':'#2f55d4','sky blue':'#2388cc','navy blue':'#1b2a5e','black':'#151515','red':'#c01f2e','green':'#14733c'},ALSO={navy:'navy blue','dark blue':'navy blue','light blue':'sky blue','dark violet':'dark purple'};
 const mine=new Map; // changes made by hand in the cards
 const fileName=t=>t.replace(/[^\p{L}\p{N}]+/gu,' ').trim().slice(0,80).trim()||'Company';
+const cased=(t,how)=>how==='upper'?t.toUpperCase():how==='title'?t.toLowerCase().replace(/(^|[\s.&(\/-])\p{L}/gu,m=>m.toUpperCase()):t;
 function items(){
   let rows=$('list').value.split(/\r?\n/).map(l=>l.split(/\t|\|/).map(c=>c.trim().replace(/\s+/g,' '))).filter(r=>r.some(Boolean));
   let at={name:0,city:1,reg:2,ink:3,shape:4,cond:5};
@@ -286,9 +287,9 @@ function items(){
     const col=re=>head.findIndex(c=>re.test(c));
     at={name:col(/company|name/),city:col(/city|center|centre/),reg:col(/reg|number/),ink:col(/ink|colou?r/),shape:col(/shape/),cond:col(/condition|style|look/)};rows=rows.slice(1);
   }
-  const base=read(),caps=$('caps').checked,seen=new Map,dirs=new Set,w=wants(),all=w.styles.length===2?'both':w.styles[0]||'none';
+  const get2=(r,n)=>r[n]||'',base=read(),caps=$('caps').checked,seen=new Map,dirs=new Set,w=wants(),all=w.styles.length===2?'both':w.styles[0]||'none';
   return rows.map(r=>{
-    const get=k=>r[at[k]]||'',raw=get('name'),name=caps?raw.toUpperCase():raw,word=get('ink').toLowerCase(),color=ALSO[word]||word,bad=[];
+    let name=get2(r,at.name);const get=k=>get2(r,at[k]),raw=name,word=get('ink').toLowerCase(),color=ALSO[word]||word,bad=[];
     let ink=base.ink;
     if(INKS[color])ink=INKS[color];else if(/^#[0-9a-f]{6}$/.test(color))ink=color;
     else if(color)bad.push(`Ink color "${get('ink')}" is not known. Using the panel color.`);
@@ -299,10 +300,10 @@ function items(){
     let style=all==='none'?'both':all,shapes=all==='none'?[]:w.shapes;const cond=get('cond').toLowerCase(),shape=get('shape').toLowerCase();
     if(/^(rough|neat|both)$/.test(cond))style=cond;else if(cond)bad.push(`Condition "${get('cond')}" is not known. Use rough, neat or both.`);
     if(/^(straight|round)$/.test(shape))shapes=[shape];else if(shape==='both')shapes=Object.keys(kinds);else if(shape)bad.push(`Shape "${get('shape')}" is not known. Use straight, round or both.`);
-    const key=name.toLowerCase()+'#'+nth,set={};
+    const key=name.toLowerCase()+'#'+nth,set={},text=mine.get(key)?.text||(caps?'upper':'typed');name=cased(raw,text);
     for(const k in kinds)set[k]={on:shapes.includes(k),style,ink,...mine.get(key)?.[k]};
     let dir=fileName(name),n=2;while(name&&dirs.has(dir.toLowerCase()))dir=fileName(name)+' '+n++;dirs.add(dir.toLowerCase());
-    return{o:{...base,name,ink,mid:[get('city'),get('reg')].filter(Boolean)},dir,bad,key,set};
+    return{o:{...base,name,ink,mid:[get('city'),get('reg')].filter(Boolean)},dir,bad,key,set,raw,text};
   });
 }
 const wants=()=>({shapes:Object.keys(kinds).filter(k=>$('w-'+k).checked),styles:Object.keys(looks).filter(l=>$('w-'+l).checked)});
@@ -330,7 +331,10 @@ function card(i){
     const fit=()=>{for(const k in kinds)for(const e of parts[k])e.classList.toggle('off',!i.set[k].on);t.classList.toggle('off',!i.set.straight.on&&!i.set.round.on)};
     const lab=document.createElement('span'),is=i.set.straight.on?(i.set.round.on?'both':'straight'):i.set.round.on?'round':'none';lab.textContent='Shape';
     const pick=menu(`Shape for ${i.o.name}`,[['both','Straight + round'],['straight','Straight only'],['round','Round only'],['none','Skip this company']],is,v=>{if(busy)return;for(const k in kinds)keepIt(k,'on',v===k||v==='both');fit();count()});
-    pick.className='wide';g.append(lab,pick);
+    const lab2=document.createElement('span'),again=[];lab2.textContent='Letters';
+    const letters=menu(`Letters for ${i.o.name}`,[['upper','CAPITAL LETTERS'],['title','First Letter Capital'],['typed','As typed in the list']],i.text,v=>{
+      if(busy)return;mine.set(i.key,{...mine.get(i.key),text:v});i.o.name=h.textContent=cased(i.raw,v);for(const f of again)f();count()});
+    pick.className=letters.className='wide';g.append(lab,pick,lab2,letters);
     for(const k in kinds){
       const c=document.createElement('canvas'),T=k==='round'?'Round':'Straight',now=i.set[k];t.append(c);
       const show=()=>{render(k,c,{...i.o,ink:now.ink,dpmm:7,look:now.style==='neat'?0:1},false)};
@@ -339,7 +343,7 @@ function card(i){
       if(!colors.some(x=>x[0]===now.ink))colors.push([now.ink,'Other']);
       const n=document.createElement('span');n.textContent=T;
       const m1=menu(`${T} condition for ${i.o.name}`,[['both','Rough + neat'],['rough','Rough'],['neat','Neat']],now.style,v=>change('style',v)),m2=menu(`${T} color for ${i.o.name}`,colors,now.ink,v=>change('ink',v));
-      g.append(n,m1,m2);parts[k]=[c,n,m1,m2];show();
+      g.append(n,m1,m2);parts[k]=[c,n,m1,m2];again.push(show);show();
     }
     fit();
   }
