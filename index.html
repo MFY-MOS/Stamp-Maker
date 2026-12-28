@@ -38,7 +38,7 @@ fieldset{border:0;margin:0;padding:0}
 <main>
 <form id="f" autocomplete="off">
 <h1>Company stamp maker</h1>
-<label class="f"><span>Company name</span><input type="text" id="company" maxlength="90" value="Example Trading Limited" spellcheck="false"></label>
+<label class="f solo"><span>Company name</span><input type="text" id="company" maxlength="90" value="Example Trading Limited" spellcheck="false"></label>
 <label class="c"><input type="checkbox" id="caps" checked>Capital letters</label>
 <fieldset><legend>Ink color</legend><div class="inks">
 <label><input type="radio" name="ink" id="ink1" value="#4b369d" checked><i style="background:#4b369d"></i>Violet</label>
@@ -49,7 +49,7 @@ fieldset{border:0;margin:0;padding:0}
 </div></fieldset>
 <label class="f"><span>Straight stamp: top line</span><input type="text" id="top" maxlength="50" value="For and on behalf of"></label>
 <label class="f"><span>Straight stamp: bottom line</span><input type="text" id="sign" maxlength="50" value="Authorized Signature(s)"></label>
-<label class="f"><span>Round stamp: center text (optional)</span><textarea id="mid" rows="2" maxlength="80" placeholder="City or reg. number"></textarea></label>
+<label class="f solo"><span>Round stamp: center text (optional)</span><textarea id="mid" rows="2" maxlength="80" placeholder="City or reg. number"></textarea></label>
 <label class="f"><span>Lettering</span><select id="face"><option value="Tinos">Classic</option><option value="Arimo">Modern</option></select></label>
 <div class="two">
 <label class="f"><span>Straight size</span><select id="ssize"><option value="59x23">59 × 23 mm</option><option value="70x30" selected>70 × 30 mm</option><option value="75x38">75 × 38 mm</option></select></label>
@@ -78,7 +78,39 @@ canvas{display:block;max-width:100%;height:auto}
 .note{margin:0;font-size:14px}
 @media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}form{padding:22px 16px}}
 </style>
+<style>
+body.bulk .out>div:not(.keep),body.bulk .solo,body:not(.bulk) #bulk{display:none!important}
+body.bulk .out{align-content:start}
+#tabs{display:flex;gap:8px}
+#tabs button,.act button,.act label{min-height:44px;padding:0 18px;border:1px solid var(--rule);border-radius:4px;background:none;color:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center}
+#tabs [aria-pressed=true],.act #zip{background:var(--pad);color:#fff;border-color:transparent}
+.act button:disabled{opacity:.55;cursor:default}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.act label{position:relative}.act label:focus-within{outline:3px solid #ffb84d;outline-offset:2px}
+#file{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+#bulk p{margin:6px 0 14px}
+#list{border:1px solid var(--rule);font-size:16px;white-space:pre;overflow:auto;tab-size:28}
+.want{display:flex;flex-wrap:wrap;gap:4px 22px}.want input{accent-color:#6a50c8}
+#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px}
+#rows article{border:1px solid var(--rule);display:grid;align-content:start}
+#rows h3{padding:10px 14px;overflow-wrap:anywhere}
+#rows .t{background:#fff;padding:14px;display:flex;align-items:center;justify-content:space-around;gap:12px;min-height:120px}
+#rows .t canvas:first-child{width:62%}#rows .t canvas:last-child{width:32%}
+#rows ul{margin:0;padding:8px 14px 10px 32px;font-size:14px;color:light-dark(#a3141f,#ff9c9c)}
+</style>
 <section class="out">
+<div id="tabs" class="keep"><button type="button" id="tab-one" aria-pressed="true">One company</button><button type="button" id="tab-bulk" aria-pressed="false">Bulk list</button></div>
+<div id="bulk" class="keep">
+<h2>Bulk list</h2>
+<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color. Only the name is needed.</p>
+<textarea id="list" rows="8" spellcheck="false" aria-label="Company list" placeholder="Paste your list here"></textarea>
+<div class="act"><label>Upload Excel or CSV<input type="file" id="file" accept=".xlsx,.csv,.tsv,.txt"></label><button type="button" id="sample">Show an example</button><button type="button" id="blank">Download blank list</button><button type="button" id="wipe">Clear</button></div>
+<div class="want"><label class="c"><input type="checkbox" id="w-straight" checked>Straight</label><label class="c"><input type="checkbox" id="w-round" checked>Round</label><label class="c"><input type="checkbox" id="w-rough" checked>Rough</label><label class="c"><input type="checkbox" id="w-neat" checked>Neat</label></div>
+<div class="act"><button type="button" id="zip" disabled>Download ZIP</button></div>
+<p id="bmsg" role="status"></p>
+<p class="note">Sizes, lettering, top line and bottom line come from the settings panel. The list stays on your computer and is cleared when you close the page.</p>
+<div id="rows"></div>
+</div>
 <div><h2>Straight stamp</h2><p class="mm" id="mm-straight"></p><div class="pair">
 <div><div class="head"><h3>Rough</h3><button type="button" id="dl-straight-rough" aria-label="Download rough straight stamp">Download PNG</button></div><div class="paper"><canvas id="straight-rough" role="img" aria-label="Rough straight stamp preview"></canvas></div></div>
 <div><div class="head"><h3>Neat</h3><button type="button" id="dl-straight-neat" aria-label="Download neat straight stamp">Download PNG</button></div><div class="paper"><canvas id="straight-neat" role="img" aria-label="Neat straight stamp preview"></canvas></div></div>
@@ -170,9 +202,9 @@ function noise(x,y){
   const a=i&255,b=(i+1)&255,c=(j&255)*N,d=((j+1)&255)*N;
   return(grid[a+c]*(1-u)+grid[b+c]*u)*(1-v)+(grid[a+d]*(1-u)+grid[b+d]*u)*v;
 }
-function rough(cv,amt){
+function rough(cv,amt,hex){
   const c=cv.getContext('2d'),w=cv.width,h=cv.height,k=cv.k,src=c.getImageData(0,0,w,h),out=c.createImageData(w,h),S=src.data,D=out.data;
-  const hex=probe.fillStyle=read().ink,ink=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),m=3.3*amt*k;
+  const ink=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),m=3.3*amt*k;
   const at=(x,y)=>x<0||y<0||x>=w||y>=h?0:S[(y*w+x)*4+3];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ux=x/k,uy=y/k;
@@ -192,7 +224,7 @@ function rough(cv,amt){
 }
 function render(k,cv,o,white){
   kinds[k](cv,o);
-  if(o.look)rough(cv,o.look);
+  if(o.look)rough(cv,o.look,o.ink);
   if(white){const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-over';c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height)}
 }
 const looks={rough:1,neat:0},DPI=600;
@@ -221,8 +253,8 @@ async function withDpi(blob){
   v.setUint32(17,(crc^-1)>>>0);
   return new Blob([b.subarray(0,33),c,b.subarray(33)],{type:'image/png'});
 }
-async function make(k,l){
-  const o={...read(),dpmm:DPI/25.4,look:looks[l]},cv=document.createElement('canvas');
+async function make(k,l,base=read()){
+  const o={...base,dpmm:DPI/25.4,look:looks[l]},cv=document.createElement('canvas');
   render(k,cv,o,!o.clear);
   return withDpi(await new Promise(r=>cv.toBlob(r,'image/png')));
 }
@@ -233,6 +265,143 @@ async function save(k,l){
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   $('msg').textContent='Downloaded: '+filename;
 }
+// ---- Bulk ----
+const MAX=200,INKS={violet:'#4b369d',purple:'#4b369d',blue:'#1546a0',black:'#151515',red:'#c01f2e'};
+const fileName=t=>t.replace(/[^\p{L}\p{N}]+/gu,' ').trim().slice(0,80).trim()||'Company';
+function items(){
+  let rows=$('list').value.split(/\r?\n/).map(l=>l.split(/\t|\|/).map(c=>c.trim().replace(/\s+/g,' '))).filter(r=>r.some(Boolean));
+  let at={name:0,city:1,reg:2,ink:3};
+  const head=rows[0]?.map(c=>c.toLowerCase());
+  if(head&&/^(company|company name|name|business name)$/.test(head.find(c=>/company|name/.test(c))||'')){
+    const col=re=>head.findIndex(c=>re.test(c));
+    at={name:col(/company|name/),city:col(/city|center|centre/),reg:col(/reg|number/),ink:col(/ink|colou?r/)};rows=rows.slice(1);
+  }
+  const base=read(),caps=$('caps').checked,seen=new Set,dirs=new Set;
+  return rows.map(r=>{
+    const get=k=>r[at[k]]||'',raw=get('name'),name=caps?raw.toUpperCase():raw,color=get('ink').toLowerCase(),bad=[];
+    let ink=base.ink;
+    if(INKS[color])ink=INKS[color];else if(/^#[0-9a-f]{6}$/.test(color))ink=color;
+    else if(color)bad.push(`Ink color "${get('ink')}" is not known. Using the panel color.`);
+    if(!name)bad.push('No company name. This row is skipped.');
+    if(name.length>90)bad.push('The name is over 90 letters. Check that it is readable.');
+    if(/[\u0590-\u08ff]/.test(name))bad.push('Round stamps work with English letters only.');
+    const key=name.toLowerCase();if(name&&seen.has(key))bad.push('This name is in the list more than once.');seen.add(key);
+    let dir=fileName(name),n=2;while(name&&dirs.has(dir.toLowerCase()))dir=fileName(name)+' '+n++;dirs.add(dir.toLowerCase());
+    return{o:{...base,name,ink,mid:[get('city'),get('reg')].filter(Boolean)},dir,bad};
+  });
+}
+const wants=()=>({shapes:Object.keys(kinds).filter(k=>$('w-'+k).checked),styles:Object.keys(looks).filter(l=>$('w-'+l).checked)});
+let run=0,busy=false,timer;
+const rest=()=>new Promise(r=>setTimeout(r));
+async function preview(){
+  if(busy||!document.body.classList.contains('bulk'))return;
+  const me=++run,all=items(),good=all.filter(i=>i.o.name),w=wants(),files=good.length*w.shapes.length*w.styles.length,warn=all.filter(i=>i.bad.length).length;
+  $('zip').disabled=!files||good.length>MAX;
+  $('zip').textContent=files?`Download ZIP (${files} files)`:'Download ZIP';
+  $('bmsg').textContent=!all.length?'Your list is empty.':good.length>MAX?`This list has ${good.length} companies. The limit is ${MAX} at a time, so please split it.`
+    :!files?'Choose at least one shape and one style, and add a company name.':`${good.length} ${good.length===1?'company':'companies'} ready.`+(warn?` Please check ${warn} ${warn===1?'row':'rows'} marked in red.`:'');
+  $('rows').textContent='';
+  for(const i of all.slice(0,MAX)){
+    if(me!==run)return;
+    const a=document.createElement('article'),h=document.createElement('h3');h.textContent=i.o.name||'(no name)';a.append(h);
+    if(i.o.name){
+      const t=document.createElement('div');t.className='t';
+      for(const k in kinds){const c=document.createElement('canvas');render(k,c,{...i.o,dpmm:7,look:w.styles[0]==='neat'?0:1},false);t.append(c)}
+      a.append(t);
+    }
+    if(i.bad.length){const u=document.createElement('ul');for(const b of i.bad){const li=document.createElement('li');li.textContent=b;u.append(li)}a.append(u)}
+    $('rows').append(a);await rest();
+  }
+}
+const later=()=>{clearTimeout(timer);timer=setTimeout(preview,350)};
+const CRC=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?(n>>>1)^0xEDB88320:n>>>1;return n});
+const crc32=b=>{let c=-1;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zipUp(files){ // PNGs are already compressed, so they are only stored
+  const parts=[],dir=[],d=new Date,time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+  let pos=0,size=0;
+  for(const f of files){
+    const n=new TextEncoder().encode(f.path),mk=(sig,len,at)=>{const v=new DataView(new ArrayBuffer(len));v.setUint32(0,sig,true);
+      [20,0x800,0,time,date].forEach((x,i)=>v.setUint16(at+i*2,x,true));v.setUint32(at+10,f.crc,true);v.setUint32(at+14,f.size,true);v.setUint32(at+18,f.size,true);v.setUint16(at+22,n.length,true);return v};
+    const a=mk(0x04034b50,30,4),c=mk(0x02014b50,46,6);c.setUint16(4,20,true);c.setUint32(42,pos,true);
+    parts.push(a.buffer,n,f.blob);dir.push(c.buffer,n);pos+=30+n.length+f.size;size+=46+n.length;
+  }
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,pos,true);
+  return new Blob([...parts,...dir,e.buffer],{type:'application/zip'});
+}
+function give(data,filename){
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+async function saveAll(){
+  const list=items().filter(i=>i.o.name),w=wants(),files=[];
+  run++;busy=true;$('zip').disabled=true;
+  try{
+    for(const[n,i]of list.entries()){
+      $('bmsg').textContent=`Making company ${n+1} of ${list.length}. Please keep this page open.`;await rest();
+      for(const k of w.shapes)for(const l of w.styles){
+        const blob=await make(k,l,i.o),b=new Uint8Array(await blob.arrayBuffer());
+        files.push({path:`${i.dir}/${i.dir} ${k} stamp ${l}.png`,blob,size:b.length,crc:crc32(b)});
+      }
+    }
+    give(zipUp(files),'Company stamps.zip');
+    $('bmsg').textContent=`Done. The ZIP has ${files.length} stamps for ${list.length} ${list.length===1?'company':'companies'}.`;
+  }catch{$('bmsg').textContent='The ZIP could not be made. Try again with a shorter list.'}
+  busy=false;$('zip').disabled=false;
+}
+function csv(t){
+  const first=t.split('\n')[0],sep=first.includes('\t')?'\t':first.includes(';')&&!first.includes(',')?';':',',rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cell+=c;i++}else q=false}else cell+=c}
+    else if(c==='"'&&!cell)q=true;else if(c===sep){row.push(cell);cell=''}
+    else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else if(c!=='\r')cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows;
+}
+async function xlsx(buf){ // reads the first sheet of an Excel file
+  const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder,at={};let e=buf.byteLength-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw 0;
+  for(let p=v.getUint32(e+16,true),n=v.getUint16(e+10,true);n--;){
+    const len=v.getUint16(p+28,true);at[dec.decode(u.subarray(p+46,p+46+len))]=[v.getUint16(p+10,true),v.getUint32(p+20,true),v.getUint32(p+42,true)];
+    p+=46+len+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  const xml=async name=>{
+    if(!at[name])return null;const[m,size,o]=at[name],s=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),b=new Blob([u.subarray(s,s+size)]);
+    const t=m?await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():await b.text();
+    return new DOMParser().parseFromString(t,'application/xml');
+  };
+  const tag=(n,t)=>[...n.getElementsByTagNameNS('*',t)],text=n=>tag(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+  const book=await xml('xl/workbook.xml'),rel=await xml('xl/_rels/workbook.xml.rels');
+  const id=[...tag(book,'sheet')[0].attributes].find(a=>a.localName==='id'&&a.prefix).value;
+  const to=tag(rel,'Relationship').find(x=>x.getAttribute('Id')===id).getAttribute('Target');
+  const shared=await xml('xl/sharedStrings.xml'),words=shared?tag(shared,'si').map(text):[];
+  const sheet=await xml(to.startsWith('/')?to.slice(1):'xl/'+to);
+  return tag(sheet,'row').map(row=>{const out=[];
+    for(const c of tag(row,'c')){
+      let n=0;for(const ch of(c.getAttribute('r')||'').replace(/\d/g,''))n=n*26+ch.charCodeAt(0)-64;
+      const t=c.getAttribute('t'),val=tag(c,'v')[0]?.textContent??'';out[n?n-1:out.length]=t==='s'?words[+val]:t==='inlineStr'?text(c):val;
+    }
+    return Array.from(out,x=>x??'')});
+}
+async function load(file){
+  try{
+    const rows=/\.xlsx$/i.test(file.name)?await xlsx(await file.arrayBuffer()):csv((await file.text()).replace(/^\ufeff/,''));
+    $('list').value=rows.map(r=>r.map(c=>String(c).replace(/[\t\r\n|]+/g,' ').trim()).join('\t').trimEnd()).filter(Boolean).join('\n');
+    preview();
+  }catch{$('bmsg').textContent='This file could not be read. Save it as .xlsx or .csv, or copy and paste the rows.'}
+}
+function mode(b){
+  document.body.classList.toggle('bulk',b);$('tab-one').setAttribute('aria-pressed',!b);$('tab-bulk').setAttribute('aria-pressed',b);
+  $('msg').textContent='';if(b)preview();else draw();
+}
+$('tab-one').addEventListener('click',()=>mode(false));$('tab-bulk').addEventListener('click',()=>mode(true));
+$('list').addEventListener('input',later);$('f').addEventListener('input',later);$('f').addEventListener('change',later);
+for(const i of['w-straight','w-round','w-rough','w-neat'])$(i).addEventListener('change',preview);
+$('file').addEventListener('change',e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''});
+$('zip').addEventListener('click',saveAll);
+$('wipe').addEventListener('click',()=>{$('list').value='';preview()});
+$('sample').addEventListener('click',()=>{$('list').value='Company name\tCity\tReg. number\tInk color\nExample Trading Limited\tLahore\t\tViolet\nSample Foods Co., Ltd\tKarachi\t0012345\tBlue\nDemo Textiles\tMultan\t\tBlack';preview()});
+$('blank').addEventListener('click',()=>give(new Blob(['\ufeffCompany name,City,Reg. number,Ink color\r\n'],{type:'text/csv'}),'Stamp list.csv'));
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('custom').addEventListener('input',()=>{$('ink5').checked=true});
 $('f').addEventListener('input',draw);

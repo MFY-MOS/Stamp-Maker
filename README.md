@@ -8,6 +8,15 @@ Type a company name and get two stamps: a straight signature stamp and a round s
 - Pick the ink color, lettering and size, then press **Download PNG**.
 - Files are 600 dpi. Print at 100% or "Actual size" to get the real size in mm.
 
+## Make many stamps at once
+
+1. Press **Bulk list**.
+2. Paste rows from Excel or Google Sheets, or upload an `.xlsx` or `.csv` file.
+3. Columns: company name, city, registration number, ink color. Only the name is needed.
+4. Check the previews, then press **Download ZIP**. Each company gets its own folder.
+
+The limit is 200 companies at a time.
+
 ## Put it online with GitHub Pages
 
 1. Open **Settings**, then **Pages**.
