@@ -1,0 +1,22 @@
+# Company stamp maker
+
+Type a company name and get two stamps: a straight signature stamp and a round seal. Each one comes in a rough (real ink) and a neat version.
+
+## Use it
+
+- Open `index.html` in any modern browser. There is nothing to install.
+- Pick the ink color, lettering and size, then press **Download PNG**.
+- Files are 600 dpi. Print at 100% or "Actual size" to get the real size in mm.
+
+## Put it online with GitHub Pages
+
+1. Open **Settings**, then **Pages**.
+2. Under **Source**, choose **Deploy from a branch**.
+3. Choose the `main` branch and the `/ (root)` folder, then save.
+
+## Good to know
+
+- Everything runs in the browser. Company names are not sent anywhere.
+- The two typefaces load from Google Fonts. Without internet, the page uses similar fonts from the computer.
+- Default sizes: 40 mm round, 70 x 30 mm straight.
+- Make stamps only for your own company, or for a company that has given you permission.
