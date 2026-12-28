@@ -12,8 +12,11 @@ Type a company name and get two stamps: a straight signature stamp and a round s
 
 1. Press **Bulk list**.
 2. Paste rows from Excel or Google Sheets, or upload an `.xlsx` or `.csv` file.
-3. Columns: company name, city, registration number, ink color. Only the name is needed.
-4. Check the previews, then press **Download ZIP**. Each company gets its own folder.
+3. Columns: company name, city, registration number, ink color, shape, condition. Only the name is needed.
+   - Ink color: violet, purple, dark purple, blue, royal blue, sky blue, navy blue, black, red, green, or a code like `#1b2a5e`
+   - Shape: straight, round or both
+   - Condition: rough, neat or both
+4. Check the previews. Each card has its own color and condition for the straight and the round stamp. Then press **Download ZIP**. Each company gets its own folder.
 
 The limit is 200 companies at a time.
 

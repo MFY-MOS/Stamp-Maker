@@ -42,9 +42,15 @@ fieldset{border:0;margin:0;padding:0}
 <label class="c"><input type="checkbox" id="caps" checked>Capital letters</label>
 <fieldset><legend>Ink color</legend><div class="inks">
 <label><input type="radio" name="ink" id="ink1" value="#4b369d" checked><i style="background:#4b369d"></i>Violet</label>
+<label><input type="radio" name="ink" id="ink10" value="#7b2c98"><i style="background:#7b2c98"></i>Purple</label>
+<label><input type="radio" name="ink" id="ink11" value="#3a1f6b"><i style="background:#3a1f6b"></i>Dark purple</label>
 <label><input type="radio" name="ink" id="ink2" value="#1546a0"><i style="background:#1546a0"></i>Blue</label>
+<label><input type="radio" name="ink" id="ink8" value="#2f55d4"><i style="background:#2f55d4"></i>Royal blue</label>
+<label><input type="radio" name="ink" id="ink9" value="#2388cc"><i style="background:#2388cc"></i>Sky blue</label>
+<label><input type="radio" name="ink" id="ink6" value="#1b2a5e"><i style="background:#1b2a5e"></i>Navy blue</label>
 <label><input type="radio" name="ink" id="ink3" value="#151515"><i style="background:#151515"></i>Black</label>
 <label><input type="radio" name="ink" id="ink4" value="#c01f2e"><i style="background:#c01f2e"></i>Red</label>
+<label><input type="radio" name="ink" id="ink7" value="#14733c"><i style="background:#14733c"></i>Green</label>
 <label><input type="radio" name="ink" id="ink5" value="custom"><input type="color" id="custom" value="#0b6b4f" aria-label="Pick your own color">Other</label>
 </div></fieldset>
 <label class="f"><span>Straight stamp: top line</span><input type="text" id="top" maxlength="50" value="For and on behalf of"></label>
@@ -86,12 +92,15 @@ body.bulk .out{align-content:start}
 #tabs [aria-pressed=true],.act #zip{background:var(--pad);color:#fff;border-color:transparent}
 .act button:disabled{opacity:.55;cursor:default}
 .act{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-.act label{position:relative}.act label:focus-within{outline:3px solid #ffb84d;outline-offset:2px}
+.act [hidden]{display:none}.act label{position:relative}.act label:focus-within{outline:3px solid #ffb84d;outline-offset:2px}
 #file{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 #bulk p{margin:6px 0 14px}
-#list{border:1px solid var(--rule);font-size:16px;white-space:pre;overflow:auto;tab-size:28}
+#list{border:1px solid var(--rule);font-size:16px;white-space:pre;overflow:auto;tab-size:44}
 .want{display:flex;flex-wrap:wrap;gap:4px 22px}.want input{accent-color:#6a50c8}
-#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px}
+#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;margin-top:18px}
+#rows .set{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:12px 14px;font-weight:700;font-size:15px}
+#rows select{border:1px solid var(--rule);padding:8px}
+#rows canvas.off{opacity:.12}
 #rows article{border:1px solid var(--rule);display:grid;align-content:start}
 #rows h3{padding:10px 14px;overflow-wrap:anywhere}
 #rows .t{background:#fff;padding:14px;display:flex;align-items:center;justify-content:space-around;gap:12px;min-height:120px}
@@ -102,11 +111,11 @@ body.bulk .out{align-content:start}
 <div id="tabs" class="keep"><button type="button" id="tab-one" aria-pressed="true">One company</button><button type="button" id="tab-bulk" aria-pressed="false">Bulk list</button></div>
 <div id="bulk" class="keep">
 <h2>Bulk list</h2>
-<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color. Only the name is needed.</p>
+<p>Put one company on each line. You can copy the rows from Excel or Google Sheets and paste them here. Columns, in order: company name, city, registration number, ink color, shape, condition. Only the name is needed. You can also set each stamp by hand in the cards below.</p>
 <textarea id="list" rows="8" spellcheck="false" aria-label="Company list" placeholder="Paste your list here"></textarea>
 <div class="act"><label>Upload Excel or CSV<input type="file" id="file" accept=".xlsx,.csv,.tsv,.txt"></label><button type="button" id="sample">Show an example</button><button type="button" id="blank">Download blank list</button><button type="button" id="wipe">Clear</button></div>
-<div class="want"><label class="c"><input type="checkbox" id="w-straight" checked>Straight</label><label class="c"><input type="checkbox" id="w-round" checked>Round</label><label class="c"><input type="checkbox" id="w-rough" checked>Rough</label><label class="c"><input type="checkbox" id="w-neat" checked>Neat</label></div>
-<div class="act"><button type="button" id="zip" disabled>Download ZIP</button></div>
+<p class="note" style="margin:0">For all companies:</p><div class="want"><label class="c"><input type="checkbox" id="w-straight" checked>Straight</label><label class="c"><input type="checkbox" id="w-round" checked>Round</label><label class="c"><input type="checkbox" id="w-rough" checked>Rough</label><label class="c"><input type="checkbox" id="w-neat" checked>Neat</label></div>
+<div class="act"><button type="button" id="zip" disabled>Download ZIP</button><button type="button" id="undo" hidden>Reset my card changes</button></div>
 <p id="bmsg" role="status"></p>
 <p class="note">Sizes, lettering, top line and bottom line come from the settings panel. The list stays on your computer and is cleared when you close the page.</p>
 <div id="rows"></div>
@@ -266,52 +275,75 @@ async function save(k,l){
   $('msg').textContent='Downloaded: '+filename;
 }
 // ---- Bulk ----
-const MAX=200,INKS={violet:'#4b369d',purple:'#4b369d',blue:'#1546a0',black:'#151515',red:'#c01f2e'};
+const MAX=200,INKS={'violet':'#4b369d','purple':'#7b2c98','dark purple':'#3a1f6b','blue':'#1546a0','royal blue':'#2f55d4','sky blue':'#2388cc','navy blue':'#1b2a5e','black':'#151515','red':'#c01f2e','green':'#14733c'},ALSO={navy:'navy blue','dark blue':'navy blue','light blue':'sky blue','dark violet':'dark purple'};
+const mine=new Map; // changes made by hand in the cards
 const fileName=t=>t.replace(/[^\p{L}\p{N}]+/gu,' ').trim().slice(0,80).trim()||'Company';
 function items(){
   let rows=$('list').value.split(/\r?\n/).map(l=>l.split(/\t|\|/).map(c=>c.trim().replace(/\s+/g,' '))).filter(r=>r.some(Boolean));
-  let at={name:0,city:1,reg:2,ink:3};
+  let at={name:0,city:1,reg:2,ink:3,shape:4,cond:5};
   const head=rows[0]?.map(c=>c.toLowerCase());
   if(head&&/^(company|company name|name|business name)$/.test(head.find(c=>/company|name/.test(c))||'')){
     const col=re=>head.findIndex(c=>re.test(c));
-    at={name:col(/company|name/),city:col(/city|center|centre/),reg:col(/reg|number/),ink:col(/ink|colou?r/)};rows=rows.slice(1);
+    at={name:col(/company|name/),city:col(/city|center|centre/),reg:col(/reg|number/),ink:col(/ink|colou?r/),shape:col(/shape/),cond:col(/condition|style|look/)};rows=rows.slice(1);
   }
-  const base=read(),caps=$('caps').checked,seen=new Set,dirs=new Set;
+  const base=read(),caps=$('caps').checked,seen=new Map,dirs=new Set,w=wants(),all=w.styles.length===2?'both':w.styles[0]||'none';
   return rows.map(r=>{
-    const get=k=>r[at[k]]||'',raw=get('name'),name=caps?raw.toUpperCase():raw,color=get('ink').toLowerCase(),bad=[];
+    const get=k=>r[at[k]]||'',raw=get('name'),name=caps?raw.toUpperCase():raw,word=get('ink').toLowerCase(),color=ALSO[word]||word,bad=[];
     let ink=base.ink;
     if(INKS[color])ink=INKS[color];else if(/^#[0-9a-f]{6}$/.test(color))ink=color;
     else if(color)bad.push(`Ink color "${get('ink')}" is not known. Using the panel color.`);
     if(!name)bad.push('No company name. This row is skipped.');
     if(name.length>90)bad.push('The name is over 90 letters. Check that it is readable.');
     if(/[\u0590-\u08ff]/.test(name))bad.push('Round stamps work with English letters only.');
-    const key=name.toLowerCase();if(name&&seen.has(key))bad.push('This name is in the list more than once.');seen.add(key);
+    const nth=(seen.get(name.toLowerCase())||0)+1;seen.set(name.toLowerCase(),nth);if(name&&nth>1)bad.push('This name is in the list more than once.');
+    let style=all,shapes=w.shapes;const cond=get('cond').toLowerCase(),shape=get('shape').toLowerCase();
+    if(/^(rough|neat|both)$/.test(cond))style=cond;else if(cond)bad.push(`Condition "${get('cond')}" is not known. Use rough, neat or both.`);
+    if(/^(straight|round)$/.test(shape))shapes=[shape];else if(shape==='both')shapes=Object.keys(kinds);else if(shape)bad.push(`Shape "${get('shape')}" is not known. Use straight, round or both.`);
+    const key=name.toLowerCase()+'#'+nth,set={};
+    for(const k in kinds)set[k]={style:shapes.includes(k)?style:'none',ink,...mine.get(key)?.[k]};
     let dir=fileName(name),n=2;while(name&&dirs.has(dir.toLowerCase()))dir=fileName(name)+' '+n++;dirs.add(dir.toLowerCase());
-    return{o:{...base,name,ink,mid:[get('city'),get('reg')].filter(Boolean)},dir,bad};
+    return{o:{...base,name,ink,mid:[get('city'),get('reg')].filter(Boolean)},dir,bad,key,set};
   });
 }
 const wants=()=>({shapes:Object.keys(kinds).filter(k=>$('w-'+k).checked),styles:Object.keys(looks).filter(l=>$('w-'+l).checked)});
-let run=0,busy=false,timer;
+const jobs=i=>Object.keys(kinds).flatMap(k=>Object.keys(looks).filter(l=>i.set[k].style===l||i.set[k].style==='both').map(l=>({k,l,ink:i.set[k].ink})));
+let run=0,busy=false,timer,shown=[];
 const rest=()=>new Promise(r=>setTimeout(r));
+function count(){
+  const good=shown.filter(i=>i.o.name),files=good.reduce((n,i)=>n+jobs(i).length,0),warn=shown.filter(i=>i.bad.length).length;
+  $('zip').disabled=busy||!files||good.length>MAX;
+  $('zip').textContent=files?`Download ZIP (${files} ${files===1?'file':'files'})`:'Download ZIP';
+  $('undo').hidden=!mine.size;
+  $('bmsg').textContent=!shown.length?'Your list is empty.':good.length>MAX?`This list has ${good.length} companies. The limit is ${MAX} at a time, so please split it.`
+    :!files?'Choose at least one stamp, and add a company name.':`${good.length} ${good.length===1?'company':'companies'} ready.`+(warn?` Please check ${warn} ${warn===1?'row':'rows'} marked in red.`:'');
+}
+function menu(label,options,value,change){
+  const m=document.createElement('select');m.setAttribute('aria-label',label);
+  for(const[v,t]of options){const o=document.createElement('option');o.value=v;o.textContent=t;m.append(o)}
+  m.value=value;m.addEventListener('change',()=>change(m.value));return m;
+}
+function card(i){
+  const a=document.createElement('article'),h=document.createElement('h3');h.textContent=i.o.name||'(no name)';a.append(h);
+  if(i.o.name){
+    const t=document.createElement('div'),g=document.createElement('div');t.className='t';g.className='set';a.append(t,g);
+    for(const k in kinds){
+      const c=document.createElement('canvas'),T=k==='round'?'Round':'Straight',now=i.set[k];t.append(c);
+      const show=()=>{render(k,c,{...i.o,ink:now.ink,dpmm:7,look:now.style==='neat'?0:1},false);c.classList.toggle('off',now.style==='none')};
+      const change=(what,v)=>{if(busy)return;now[what]=v;mine.set(i.key,{...mine.get(i.key),[k]:{...mine.get(i.key)?.[k],[what]:v}});show();count()};
+      const colors=Object.entries(INKS).map(([n,v])=>[v,n[0].toUpperCase()+n.slice(1)]);
+      if(!colors.some(x=>x[0]===now.ink))colors.push([now.ink,'Other']);
+      const n=document.createElement('span');n.textContent=T;
+      g.append(n,menu(`${T} condition for ${i.o.name}`,[['both','Rough + neat'],['rough','Rough'],['neat','Neat'],['none','Off']],now.style,v=>change('style',v)),menu(`${T} color for ${i.o.name}`,colors,now.ink,v=>change('ink',v)));
+      show();
+    }
+  }
+  if(i.bad.length){const u=document.createElement('ul');for(const b of i.bad){const li=document.createElement('li');li.textContent=b;u.append(li)}a.append(u)}
+  return a;
+}
 async function preview(){
   if(busy||!document.body.classList.contains('bulk'))return;
-  const me=++run,all=items(),good=all.filter(i=>i.o.name),w=wants(),files=good.length*w.shapes.length*w.styles.length,warn=all.filter(i=>i.bad.length).length;
-  $('zip').disabled=!files||good.length>MAX;
-  $('zip').textContent=files?`Download ZIP (${files} files)`:'Download ZIP';
-  $('bmsg').textContent=!all.length?'Your list is empty.':good.length>MAX?`This list has ${good.length} companies. The limit is ${MAX} at a time, so please split it.`
-    :!files?'Choose at least one shape and one style, and add a company name.':`${good.length} ${good.length===1?'company':'companies'} ready.`+(warn?` Please check ${warn} ${warn===1?'row':'rows'} marked in red.`:'');
-  $('rows').textContent='';
-  for(const i of all.slice(0,MAX)){
-    if(me!==run)return;
-    const a=document.createElement('article'),h=document.createElement('h3');h.textContent=i.o.name||'(no name)';a.append(h);
-    if(i.o.name){
-      const t=document.createElement('div');t.className='t';
-      for(const k in kinds){const c=document.createElement('canvas');render(k,c,{...i.o,dpmm:7,look:w.styles[0]==='neat'?0:1},false);t.append(c)}
-      a.append(t);
-    }
-    if(i.bad.length){const u=document.createElement('ul');for(const b of i.bad){const li=document.createElement('li');li.textContent=b;u.append(li)}a.append(u)}
-    $('rows').append(a);await rest();
-  }
+  const me=++run;shown=items();count();$('rows').textContent='';
+  for(const i of shown.slice(0,MAX)){if(me!==run)return;$('rows').append(card(i));await rest()}
 }
 const later=()=>{clearTimeout(timer);timer=setTimeout(preview,350)};
 const CRC=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?(n>>>1)^0xEDB88320:n>>>1;return n});
@@ -333,20 +365,20 @@ function give(data,filename){
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 async function saveAll(){
-  const list=items().filter(i=>i.o.name),w=wants(),files=[];
-  run++;busy=true;$('zip').disabled=true;
+  const list=items().filter(i=>i.o.name&&jobs(i).length),files=[];
+  busy=true;$('zip').disabled=$('undo').disabled=true;for(const m of $('rows').querySelectorAll('select'))m.disabled=true;
   try{
     for(const[n,i]of list.entries()){
       $('bmsg').textContent=`Making company ${n+1} of ${list.length}. Please keep this page open.`;await rest();
-      for(const k of w.shapes)for(const l of w.styles){
-        const blob=await make(k,l,i.o),b=new Uint8Array(await blob.arrayBuffer());
+      for(const{k,l,ink}of jobs(i)){
+        const blob=await make(k,l,{...i.o,ink}),b=new Uint8Array(await blob.arrayBuffer());
         files.push({path:`${i.dir}/${i.dir} ${k} stamp ${l}.png`,blob,size:b.length,crc:crc32(b)});
       }
     }
     give(zipUp(files),'Company stamps.zip');
     $('bmsg').textContent=`Done. The ZIP has ${files.length} stamps for ${list.length} ${list.length===1?'company':'companies'}.`;
   }catch{$('bmsg').textContent='The ZIP could not be made. Try again with a shorter list.'}
-  busy=false;$('zip').disabled=false;
+  busy=false;$('zip').disabled=$('undo').disabled=false;for(const m of $('rows').querySelectorAll('select'))m.disabled=false;
 }
 function csv(t){
   const first=t.split('\n')[0],sep=first.includes('\t')?'\t':first.includes(';')&&!first.includes(',')?';':',',rows=[];let row=[],cell='',q=false;
@@ -399,9 +431,10 @@ $('list').addEventListener('input',later);$('f').addEventListener('input',later)
 for(const i of['w-straight','w-round','w-rough','w-neat'])$(i).addEventListener('change',preview);
 $('file').addEventListener('change',e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''});
 $('zip').addEventListener('click',saveAll);
-$('wipe').addEventListener('click',()=>{$('list').value='';preview()});
-$('sample').addEventListener('click',()=>{$('list').value='Company name\tCity\tReg. number\tInk color\nExample Trading Limited\tLahore\t\tViolet\nSample Foods Co., Ltd\tKarachi\t0012345\tBlue\nDemo Textiles\tMultan\t\tBlack';preview()});
-$('blank').addEventListener('click',()=>give(new Blob(['\ufeffCompany name,City,Reg. number,Ink color\r\n'],{type:'text/csv'}),'Stamp list.csv'));
+$('undo').addEventListener('click',()=>{mine.clear();preview()});
+$('wipe').addEventListener('click',()=>{mine.clear();$('list').value='';preview()});
+$('sample').addEventListener('click',()=>{$('list').value='Company name\tCity\tReg. number\tInk color\tShape\tCondition\nExample Trading Limited\tLahore\t\tViolet\tBoth\tRough\nSample Foods Co., Ltd\tKarachi\t0012345\tNavy\tRound\tNeat\nDemo Textiles\tMultan\t\tGreen\tBoth\tBoth';preview()});
+$('blank').addEventListener('click',()=>give(new Blob(['\ufeffCompany name,City,Reg. number,Ink color,Shape,Condition\r\n'],{type:'text/csv'}),'Stamp list.csv'));
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('custom').addEventListener('input',()=>{$('ink5').checked=true});
 $('f').addEventListener('input',draw);
